@@ -176,8 +176,18 @@ did about it.
 
 ### Known issues
 
-- 
+- **Resolved: Uninitialized `al` in `lines.asm`.** During the first test run, the program was treating a file with multiple lines as just one line. This happened because `al` was not given a starting value before checking for newline characters (`\n`). Moving `mov al, 0Ah` before `.scan:` fixed the issue. We also fixed the missing colons in `.tail:` and `.done:`.
+
+- **Windows build environment.** Running `mingw32-make` directly in Windows PowerShell can cause problems because it may use the wrong `sh.exe`. To avoid this, we run the build and tests inside Git Bash instead, where the correct tools are set up.
 
 ### Quirks
 
-- 
+- **Empty search patterns with `grep`.** GNU `grep` has a special behavior when the search pattern is empty. Using `-c -v` without `-w` produces no output instead of `0`. Adding `-w` makes it print the line count. We made sure that `driver.c` follows the same behavior so its output matches `grep`.
+
+- **LF vs. CRLF line endings in `tests/`.** Our program uses `\n` to detect where each line ends. However, Windows-style line endings (`\r\n`) can leave an extra `\r` at the end of a line. This can affect the results, so all test files must use LF line endings. We use `.gitattributes` to make sure of this.
+
+- **Special behavior of `repne scasb` and `repe cmpsb`.** These assembly instructions have behaviors that we need to consider. `repne scasb` also decreases `ecx` when it finds a match, so we use `4 - ecx` to get the correct flag position. On the other hand, `repe cmpsb` does not properly check an empty pattern, so `line_matches` checks if the pattern is empty first.
+
+- **A single `"-"` and unknown flags.** A single `-` is treated as a normal search pattern instead of a flag. Also, unknown characters with values above `127` (such as `0xFF`) need special handling. We use `movzx` in `args.asm` to make sure they are treated as positive values instead of negative ones.
+
+- **Converting numbers to text in `int_to_dec`.** We repeatedly divide the number by `10` to get each digit. The loop is designed to run at least once, even when the number is `0`, so the program still prints `0` instead of nothing. We also use `push` and `pop` to put the digits in the correct order without needing an extra temporary storage.

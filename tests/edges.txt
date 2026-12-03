@@ -1,0 +1,7 @@
+cat at start
+at end cat
+ca
+
+_cat cat_
+concatenate cat
+no newline cat
